@@ -7,6 +7,7 @@ final class RestaurantListViewModel {
     private let fetchResturants: () async throws -> Void
     private let getRestaurants: (FilterCriteria, SortOption) -> [Restaurant]
     private let analytics: any AnalyticsService
+    private let navigationService: NavigationService
 
     private(set) var restaurants: [Restaurant] = []
     private(set) var state: ViewState = .loading
@@ -25,11 +26,17 @@ final class RestaurantListViewModel {
     init(
         fetchResturants: @escaping () async throws -> Void,
         getRestaurants: @escaping (FilterCriteria, SortOption) -> [Restaurant],
-        analytics: any AnalyticsService
+        analytics: any AnalyticsService,
+        navigationService: NavigationService
     ) {
         self.fetchResturants = fetchResturants
         self.getRestaurants = getRestaurants
         self.analytics = analytics
+        self.navigationService = navigationService
+    }
+
+    func navigateTo(_ restaurant: Restaurant) {
+        navigationService.navigate(to: restaurant)
     }
 
     func loadData() async {

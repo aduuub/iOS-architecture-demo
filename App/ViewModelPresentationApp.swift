@@ -4,14 +4,13 @@ import SwiftUI
 struct ViewModelPresentationApp: App {
 
     let repositories = RepositoryStore()
-    @State private var navigationService = NavigationService()
+    let navigationService = NavigationService()
 
     var body: some Scene {
         WindowGroup {
             RestaurantListView(
-                viewModel: RestaurantListViewModel(repositories: repositories, analytics: ConsoleAnalyticsService())
+                viewModel: RestaurantListViewModel(repositories: repositories, analytics: ConsoleAnalyticsService(), navigationService: navigationService)
             )
-            .environment(\.navigationService, navigationService)
         }
     }
 }

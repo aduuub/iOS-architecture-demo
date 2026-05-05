@@ -2,11 +2,11 @@ import SwiftUI
 
 struct RestaurantRowView: View {
     let restaurant: Restaurant
-    @Environment(\.navigationService) private var navigationService
+    let onNavigate: (Restaurant) -> Void
 
     var body: some View {
         Button {
-            navigationService.navigate(to: restaurant)
+            onNavigate(restaurant)
         } label: {
         VStack(alignment: .leading, spacing: 6) {
             HStack {

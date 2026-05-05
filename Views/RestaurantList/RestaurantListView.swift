@@ -50,7 +50,7 @@ struct RestaurantListView: View {
     private var restaurantsSection: some View {
         Section("Restaurants (\(viewModel.filteredAndSortedRestaurants.count))") {
             ForEach(viewModel.filteredAndSortedRestaurants) { restaurant in
-                RestaurantRowView(restaurant: restaurant)
+                RestaurantRowView(restaurant: restaurant, onNavigate: viewModel.navigateTo)
             }
         }
     }
@@ -60,7 +60,8 @@ struct RestaurantListView: View {
     let viewModel = RestaurantListViewModel(
         fetchResturants: {},
         getRestaurants: { (_,_) in [] },
-        analytics: ConsoleAnalyticsService()
+        analytics: ConsoleAnalyticsService(),
+        navigationService: NavigationService()
     )
     RestaurantListView(viewModel: viewModel)
 }
