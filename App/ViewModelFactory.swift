@@ -6,10 +6,11 @@
 //
 
 extension RestaurantListViewModel {
-    convenience init(repositories: RepositoryStore) {
+    convenience init(repositories: RepositoryStore, analytics: any AnalyticsService) {
         self.init(
             fetchResturants: repositories.resturant.fetchData,
-            getRestaurants: repositories.resturant.restaurants
+            getRestaurants: repositories.resturant.restaurants,
+            analytics: analytics
         )
     }
 }

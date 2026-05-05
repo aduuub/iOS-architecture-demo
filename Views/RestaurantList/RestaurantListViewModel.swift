@@ -6,11 +6,12 @@ final class RestaurantListViewModel {
 
     private let fetchResturants: () async throws -> Void
     private let getRestaurants: (FilterCriteria, SortOption) -> [Restaurant]
+    private let analytics: any AnalyticsService
 
     private(set) var restaurants: [Restaurant] = []
     private(set) var state: ViewState = .loading
 
-    var sortOption: SortOption = .ratingDescending
+    private(set) var sortOption: SortOption = .ratingDescending
     var filterCriteria = FilterCriteria()
 
     var availableCuisines: [String] {
@@ -23,25 +24,27 @@ final class RestaurantListViewModel {
 
     init(
         fetchResturants: @escaping () async throws -> Void,
-        getRestaurants: @escaping (FilterCriteria, SortOption) -> [Restaurant]
+        getRestaurants: @escaping (FilterCriteria, SortOption) -> [Restaurant],
+        analytics: any AnalyticsService
     ) {
         self.fetchResturants = fetchResturants
         self.getRestaurants = getRestaurants
+        self.analytics = analytics
     }
 
     func loadData() async {
-        state = .loading
-
-        do {
-            try await fetchResturants()
-            state = .loaded
-        } catch {
-            state = .error(error.localizedDescription)
-        }
+        await performLoad()
+        analytics.track("restaurant_list_viewed")
     }
 
     func refreshData() async {
-        await loadData()
+        await performLoad()
+        analytics.track("restaurant_list_refreshed")
+    }
+
+    func changeSortOption(_ option: SortOption) {
+        sortOption = option
+        analytics.track("sort_option_changed", properties: ["option": option.rawValue])
     }
 
     func clearFilters() {
@@ -54,5 +57,16 @@ final class RestaurantListViewModel {
 
     func togglePriceFilter(_ priceLevel: Restaurant.PriceLevel) {
         filterCriteria.selectedPriceLevels.toggle(priceLevel)
+    }
+
+    private func performLoad() async {
+        state = .loading
+
+        do {
+            try await fetchResturants()
+            state = .loaded
+        } catch {
+            state = .error(error.localizedDescription)
+        }
     }
 }

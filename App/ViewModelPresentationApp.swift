@@ -9,9 +9,8 @@ struct ViewModelPresentationApp: App {
     var body: some Scene {
         WindowGroup {
             RestaurantListView(
-                viewModel: RestaurantListViewModel(repositories: repositories)
+                viewModel: RestaurantListViewModel(repositories: repositories, analytics: ConsoleAnalyticsService())
             )
-            .environment(\.analyticsService, ConsoleAnalyticsService())
             .environment(\.navigationService, navigationService)
         }
     }

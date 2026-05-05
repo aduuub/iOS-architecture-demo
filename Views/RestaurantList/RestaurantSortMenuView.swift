@@ -1,15 +1,14 @@
 import SwiftUI
 
 struct RestaurantSortMenuView: View {
-    @Binding var selectedOption: SortOption
-    @Environment(\.analyticsService) private var analytics
+    let selectedOption: SortOption
+    let onSelectOption: (SortOption) -> Void
 
     var body: some View {
         Menu {
             ForEach(SortOption.allCases) { option in
                 Button {
-                    selectedOption = option
-                    analytics.track("sort_option_changed", properties: ["option": option.rawValue])
+                    onSelectOption(option)
                 } label: {
                     HStack {
                         Text(option.rawValue)

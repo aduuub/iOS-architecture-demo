@@ -2,7 +2,7 @@ import SwiftUI
 
 struct RestaurantListView: View {
     @Bindable var viewModel: RestaurantListViewModel
-    @Environment(\.analyticsService) private var analytics
+
     var body: some View {
         NavigationStack {
             Group {
@@ -31,18 +31,19 @@ struct RestaurantListView: View {
             .navigationTitle("Restaurants")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    RestaurantSortMenuView(selectedOption: $viewModel.sortOption)
+                    RestaurantSortMenuView(
+                        selectedOption: viewModel.sortOption,
+                        onSelectOption: viewModel.changeSortOption
+                    )
                 }
             }
             .searchable(text: $viewModel.filterCriteria.searchText, prompt: "Search restaurants...")
             .refreshable {
                 await viewModel.refreshData()
-                analytics.track("restaurant_list_refreshed")
             }
         }
         .task {
             await viewModel.loadData()
-            analytics.track("restaurant_list_viewed")
         }
     }
 
@@ -58,7 +59,8 @@ struct RestaurantListView: View {
 #Preview {
     let viewModel = RestaurantListViewModel(
         fetchResturants: {},
-        getRestaurants: { (_,_) in [] }
+        getRestaurants: { (_,_) in [] },
+        analytics: ConsoleAnalyticsService()
     )
     RestaurantListView(viewModel: viewModel)
 }
