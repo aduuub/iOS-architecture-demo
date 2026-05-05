@@ -15,12 +15,107 @@ final class RestaurantListViewModel {
     var filterCriteria = FilterCriteria()
 
     var availableCuisines: [String] {
-        Array(Set(restaurants.map { $0.cuisine })).sorted()
+        // get all unique cuisines from the restaurants list
+        var cuisineList: [String] = []
+        for i in 0..<self.restaurants.count {
+            var alreadyExists = false
+            for j in 0..<cuisineList.count {
+                if cuisineList[j] == self.restaurants[i].cuisine {
+                    alreadyExists = true
+                }
+            }
+            if alreadyExists == false {
+                cuisineList.append(self.restaurants[i].cuisine)
+            }
+        }
+        return cuisineList.sorted()
     }
 
     var filteredAndSortedRestaurants: [Restaurant] {
-        let filtered = filter(restaurants, with: filterCriteria)
-        return sort(filtered, by: sortOption)
+        // first we need to filter the restaurants
+        var filteredList: [Restaurant] = []
+
+        for i in 0..<self.restaurants.count {
+            var shouldInclude = true
+            let r = self.restaurants[i]
+
+            // check if the restaurant matches the search text
+            if self.filterCriteria.searchText != "" {
+                var searchMatches = false
+                if r.name.lowercased().contains(self.filterCriteria.searchText.lowercased()) == true {
+                    searchMatches = true
+                }
+                if r.cuisine.lowercased().contains(self.filterCriteria.searchText.lowercased()) == true {
+                    searchMatches = true
+                }
+                if r.address.lowercased().contains(self.filterCriteria.searchText.lowercased()) == true {
+                    searchMatches = true
+                }
+                if searchMatches == false {
+                    shouldInclude = false
+                }
+            }
+
+            // check min rating
+            if r.rating < self.filterCriteria.minRating {
+                shouldInclude = false
+            }
+
+            // check cuisine filter
+            if self.filterCriteria.selectedCuisines.count > 0 {
+                var cuisineMatch = false
+                for cuisine in self.filterCriteria.selectedCuisines {
+                    if cuisine == r.cuisine {
+                        cuisineMatch = true
+                    }
+                }
+                if cuisineMatch == false {
+                    shouldInclude = false
+                }
+            }
+
+            // check if we should only show open restaurants
+            if self.filterCriteria.showOnlyOpen == true {
+                if r.isOpen == false {
+                    shouldInclude = false
+                }
+            }
+
+            // check price level filter
+            if self.filterCriteria.selectedPriceLevels.count > 0 {
+                var priceMatch = false
+                for priceLevel in self.filterCriteria.selectedPriceLevels {
+                    if priceLevel == r.priceLevel {
+                        priceMatch = true
+                    }
+                }
+                if priceMatch == false {
+                    shouldInclude = false
+                }
+            }
+
+            if shouldInclude == true {
+                filteredList.append(r)
+            }
+        }
+
+        // now sort the filtered list
+        var sortedList = filteredList
+        if self.sortOption == .nameAscending {
+            sortedList = filteredList.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        } else if self.sortOption == .nameDescending {
+            sortedList = filteredList.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedDescending }
+        } else if self.sortOption == .ratingDescending {
+            sortedList = filteredList.sorted { $0.rating > $1.rating }
+        } else if self.sortOption == .ratingAscending {
+            sortedList = filteredList.sorted { $0.rating < $1.rating }
+        } else if self.sortOption == .priceAscending {
+            sortedList = filteredList.sorted { $0.priceLevel.sortOrder < $1.priceLevel.sortOrder }
+        } else if self.sortOption == .priceDescending {
+            sortedList = filteredList.sorted { $0.priceLevel.sortOrder > $1.priceLevel.sortOrder }
+        }
+
+        return sortedList
     }
 
     init(
@@ -34,102 +129,102 @@ final class RestaurantListViewModel {
     }
 
     func navigateTo(_ restaurant: Restaurant) {
-        navigationService.navigate(to: restaurant)
+        // navigate to the selected restaurant
+        self.navigationService.navigate(to: restaurant)
     }
 
     func loadData() async {
-        await performLoad()
-        analytics.track("restaurant_list_viewed")
+        // set the state to loading
+        self.state = .loading
+
+        do {
+            // fetch the data from the server
+            let data = try await self.fetchResturants()
+            // save the restaurants to the array
+            self.restaurants = data
+            // update the state so the view knows we are done
+            self.state = .loaded
+            // track the analytics event
+            self.analytics.track("restaurant_list_viewed", properties: [:])
+        } catch let err {
+            // something went wrong so get the error message
+            let msg = err.localizedDescription
+            // set the error state with the message
+            self.state = .error(msg)
+        }
     }
 
     func refreshData() async {
-        await performLoad()
-        analytics.track("restaurant_list_refreshed")
+        // set the state to loading
+        self.state = .loading
+
+        do {
+            // fetch the data from the server again
+            let data = try await self.fetchResturants()
+            // save the restaurants to the array
+            self.restaurants = data
+            // update the state so the view knows we are done
+            self.state = .loaded
+            // track the analytics event
+            self.analytics.track("restaurant_list_refreshed", properties: [:])
+        } catch let err {
+            // something went wrong so get the error message
+            let msg = err.localizedDescription
+            // set the error state with the message
+            self.state = .error(msg)
+        }
     }
 
     func changeSortOption(_ option: SortOption) {
-        sortOption = option
-        analytics.track("sort_option_changed", properties: ["option": option.rawValue])
+        // update the sort option to the new one
+        self.sortOption = option
+
+        // send the analytics event
+        self.analytics.track("sort_option_changed", properties: ["option": option.rawValue])
     }
 
     func clearFilters() {
-        filterCriteria = FilterCriteria()
+        // reset search text back to empty
+        self.filterCriteria.searchText = ""
+        // reset min rating back to 0
+        self.filterCriteria.minRating = 0
+        // clear all selected cuisines
+        self.filterCriteria.selectedCuisines = []
+        // clear all selected price levels
+        self.filterCriteria.selectedPriceLevels = []
+        // reset show only open back to false
+        self.filterCriteria.showOnlyOpen = false
     }
 
     func toggleCuisineFilter(_ cuisine: String) {
-        filterCriteria.selectedCuisines.toggle(cuisine)
+        // check if this cuisine is already in the selected list
+        var alreadySelected = false
+        for c in self.filterCriteria.selectedCuisines {
+            if c == cuisine {
+                alreadySelected = true
+            }
+        }
+        // if it was already selected then remove it, otherwise add it
+        if alreadySelected == true {
+            self.filterCriteria.selectedCuisines.remove(cuisine)
+        } else {
+            self.filterCriteria.selectedCuisines.insert(cuisine)
+        }
     }
 
     func togglePriceFilter(_ priceLevel: Restaurant.PriceLevel) {
-        filterCriteria.selectedPriceLevels.toggle(priceLevel)
-    }
-
-    private func performLoad() async {
-        state = .loading
-
-        do {
-            restaurants = try await fetchResturants()
-            state = .loaded
-        } catch {
-            state = .error(error.localizedDescription)
+        // check if this price level is already in the selected list
+        var alreadySelected = false
+        for p in self.filterCriteria.selectedPriceLevels {
+            if p == priceLevel {
+                alreadySelected = true
+            }
         }
-    }
-
-    // MARK: - Filtering
-
-    private func filter(_ restaurants: [Restaurant], with criteria: FilterCriteria) -> [Restaurant] {
-        restaurants.filter { restaurant in
-            matchesSearchText(restaurant, searchText: criteria.searchText) &&
-            matchesMinRating(restaurant, minRating: criteria.minRating) &&
-            matchesCuisineFilter(restaurant, cuisines: criteria.selectedCuisines) &&
-            matchesOpenFilter(restaurant, showOnlyOpen: criteria.showOnlyOpen) &&
-            matchesPriceFilter(restaurant, priceLevels: criteria.selectedPriceLevels)
-        }
-    }
-
-    private func matchesSearchText(_ restaurant: Restaurant, searchText: String) -> Bool {
-        guard !searchText.isEmpty else { return true }
-        let search = searchText.lowercased()
-        return restaurant.name.lowercased().contains(search) ||
-               restaurant.cuisine.lowercased().contains(search) ||
-               restaurant.address.lowercased().contains(search)
-    }
-
-    private func matchesMinRating(_ restaurant: Restaurant, minRating: Double) -> Bool {
-        restaurant.rating >= minRating
-    }
-
-    private func matchesCuisineFilter(_ restaurant: Restaurant, cuisines: Set<String>) -> Bool {
-        guard !cuisines.isEmpty else { return true }
-        return cuisines.contains(restaurant.cuisine)
-    }
-
-    private func matchesOpenFilter(_ restaurant: Restaurant, showOnlyOpen: Bool) -> Bool {
-        guard showOnlyOpen else { return true }
-        return restaurant.isOpen
-    }
-
-    private func matchesPriceFilter(_ restaurant: Restaurant, priceLevels: Set<Restaurant.PriceLevel>) -> Bool {
-        guard !priceLevels.isEmpty else { return true }
-        return priceLevels.contains(restaurant.priceLevel)
-    }
-
-    // MARK: - Sorting
-
-    private func sort(_ restaurants: [Restaurant], by option: SortOption) -> [Restaurant] {
-        switch option {
-        case .nameAscending:
-            return restaurants.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-        case .nameDescending:
-            return restaurants.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedDescending }
-        case .ratingDescending:
-            return restaurants.sorted { $0.rating > $1.rating }
-        case .ratingAscending:
-            return restaurants.sorted { $0.rating < $1.rating }
-        case .priceAscending:
-            return restaurants.sorted { $0.priceLevel.sortOrder < $1.priceLevel.sortOrder }
-        case .priceDescending:
-            return restaurants.sorted { $0.priceLevel.sortOrder > $1.priceLevel.sortOrder }
+        // if it was already selected then remove it, otherwise add it
+        if alreadySelected == true {
+            self.filterCriteria.selectedPriceLevels.remove(priceLevel)
+        } else {
+            self.filterCriteria.selectedPriceLevels.insert(priceLevel)
         }
     }
 }
