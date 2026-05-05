@@ -58,8 +58,7 @@ struct RestaurantListView: View {
 
 #Preview {
     let viewModel = RestaurantListViewModel(
-        fetchResturants: {},
-        getRestaurants: { (_,_) in [] },
+        fetchResturants: { [] },
         analytics: ConsoleAnalyticsService(),
         navigationService: NavigationService()
     )

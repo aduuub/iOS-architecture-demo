@@ -19,7 +19,6 @@
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		01FD99D82F6C1F0600B9A56F /* Services */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Services; sourceTree = "<group>"; };
-		01FD99D92F6C1F0B00B9A56F /* Repository */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Repository; sourceTree = "<group>"; };
 		01FD99DB2F6C1F1C00B9A56F /* Models */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Models; sourceTree = "<group>"; };
 		01FD99DC2F6C1F2000B9A56F /* Views */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Views; sourceTree = "<group>"; };
 		01FD99E42F6C1FC600B9A56F /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = App; sourceTree = "<group>"; };
@@ -44,7 +43,6 @@
 				01FD99E42F6C1FC600B9A56F /* App */,
 				01FD99DC2F6C1F2000B9A56F /* Views */,
 				01FD99DB2F6C1F1C00B9A56F /* Models */,
-				01FD99D92F6C1F0B00B9A56F /* Repository */,
 				01FD99D82F6C1F0600B9A56F /* Services */,
 				A1000008229E5A5600000001 /* Assets.xcassets */,
 				A100000E229E5A5600000001 /* Preview Content */,
@@ -85,7 +83,6 @@
 			);
 			fileSystemSynchronizedGroups = (
 				01FD99D82F6C1F0600B9A56F /* Services */,
-				01FD99D92F6C1F0B00B9A56F /* Repository */,
 				01FD99DB2F6C1F1C00B9A56F /* Models */,
 				01FD99DC2F6C1F2000B9A56F /* Views */,
 				01FD99E42F6C1FC600B9A56F /* App */,
